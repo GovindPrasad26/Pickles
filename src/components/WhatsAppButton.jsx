@@ -1,18 +1,17 @@
 import React from 'react';
 import { useSettings } from '../context/SettingsContext';
 
+const FALLBACK_WHATSAPP_NUMBER = '918897217273';
 const ENV_WHATSAPP_NUMBER = String(import.meta.env.VITE_WHATSAPP_NUMBER || '').replace(/\D/g, '');
+const RESOLVED_WHATSAPP_NUMBER = ENV_WHATSAPP_NUMBER || FALLBACK_WHATSAPP_NUMBER;
 const ENV_WHATSAPP_CATALOGUE_URL = String(import.meta.env.VITE_WHATSAPP_CATALOGUE_URL || '').trim();
 
 export const DEFAULT_WHATSAPP_CATALOGUE_URL =
-  ENV_WHATSAPP_CATALOGUE_URL ||
-  (ENV_WHATSAPP_NUMBER ? `https://wa.me/c/${ENV_WHATSAPP_NUMBER}` : '#');
+  ENV_WHATSAPP_CATALOGUE_URL || `https://wa.me/c/${RESOLVED_WHATSAPP_NUMBER}`;
 
-export const DEFAULT_WHATSAPP_CONTACT_URL = ENV_WHATSAPP_NUMBER
-  ? `https://wa.me/${ENV_WHATSAPP_NUMBER}?text=${encodeURIComponent(
-      'Hello Nayana Sri Pickles! I would like to enquire about your products.'
-    )}`
-  : DEFAULT_WHATSAPP_CATALOGUE_URL;
+export const DEFAULT_WHATSAPP_CONTACT_URL = `https://wa.me/${RESOLVED_WHATSAPP_NUMBER}?text=${encodeURIComponent(
+  'Hello Nayana Sri Pickles! I would like to enquire about your products.'
+)}`;
 
 export function WhatsAppIcon({ size = 18, className = '' }) {
   return (
@@ -32,7 +31,10 @@ export function WhatsAppIcon({ size = 18, className = '' }) {
 
 export function getWhatsAppCatalogueUrl(settings) {
   const configured = String(settings?.whatsappCatalogueUrl || '').trim();
-  return configured || DEFAULT_WHATSAPP_CATALOGUE_URL;
+  if (configured && configured !== '#') {
+    return configured;
+  }
+  return DEFAULT_WHATSAPP_CATALOGUE_URL;
 }
 
 export function buildWhatsAppOrderUrl(settings) {
@@ -50,9 +52,10 @@ export default function WhatsAppButton({
 }) {
   const { settings } = useSettings();
   const catalogueUrl = getWhatsAppCatalogueUrl(settings);
+  const configuredContact = String(settings?.whatsappContactUrl || '').trim();
   const href =
     mode === 'contact'
-      ? settings?.whatsappContactUrl || DEFAULT_WHATSAPP_CONTACT_URL || catalogueUrl
+      ? (configuredContact && configuredContact !== '#' ? configuredContact : DEFAULT_WHATSAPP_CONTACT_URL)
       : catalogueUrl;
 
   return (

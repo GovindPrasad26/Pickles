@@ -2,19 +2,19 @@
 // database is not yet connected or seeded. Once the backend is running, live data
 // from PostgreSQL automatically replaces this sample data.
 
+const FALLBACK_WA_NUMBER = '918897217273';
 const ENV_WA_NUMBER = String(import.meta.env.VITE_WHATSAPP_NUMBER || '').replace(/\D/g, '');
+const RESOLVED_WA_NUMBER = ENV_WA_NUMBER || FALLBACK_WA_NUMBER;
 const ENV_WA_CATALOGUE_URL = String(import.meta.env.VITE_WHATSAPP_CATALOGUE_URL || '').trim();
 const DEFAULT_WA_CATALOGUE_URL =
-  ENV_WA_CATALOGUE_URL || (ENV_WA_NUMBER ? `https://wa.me/c/${ENV_WA_NUMBER}` : '#');
-const DEFAULT_WA_CONTACT_URL = ENV_WA_NUMBER
-  ? `https://wa.me/${ENV_WA_NUMBER}?text=${encodeURIComponent(
-      'Hello Nayana Sri Pickles! I would like to enquire about your products.'
-    )}`
-  : DEFAULT_WA_CATALOGUE_URL;
+  ENV_WA_CATALOGUE_URL || `https://wa.me/c/${RESOLVED_WA_NUMBER}`;
+const DEFAULT_WA_CONTACT_URL = `https://wa.me/${RESOLVED_WA_NUMBER}?text=${encodeURIComponent(
+  'Hello Nayana Sri Pickles! I would like to enquire about your products.'
+)}`;
 
 export const SAMPLE_SETTINGS = {
   brandName: 'Nayana Sri Pickles',
-  whatsappNumber: ENV_WA_NUMBER ? `+${ENV_WA_NUMBER}` : '',
+  whatsappNumber: `+${RESOLVED_WA_NUMBER}`,
   whatsappCatalogueUrl: DEFAULT_WA_CATALOGUE_URL,
   whatsappContactUrl: DEFAULT_WA_CONTACT_URL,
   contactEmail: 'nayanasripickles@gmail.com',
