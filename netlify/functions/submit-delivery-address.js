@@ -1,6 +1,6 @@
-// Netlify Function placeholder for submitting delivery addresses to Make.com.
-// Configure MAKE_DELIVERY_ADDRESS_WEBHOOK_URL as a server-side environment
-// variable in Netlify when ready (do NOT prefix it with VITE_).
+// Netlify Function for submitting delivery addresses to Make.com.
+// Configure MAKE_DELIVERY_ADDRESS_WEBHOOK_URL and MAKE_DELIVERY_ADDRESS_WEBHOOK_API_KEY
+// as server-side environment variables in Netlify (do NOT prefix them with VITE_).
 
 const JSON_HEADERS = {
   'Content-Type': 'application/json',
@@ -25,6 +25,13 @@ function normalizeMobileNumber(rawValue) {
   return digits;
 }
 
+function isValidOrderToken(rawToken) {
+  const trimmed = String(rawToken || '').trim();
+  if (!/^[A-Za-z0-9_-]{32,128}$/.test(trimmed)) return false;
+  // Reject trivial repeated/low-entropy strings.
+  return new Set(trimmed).size >= 8;
+}
+
 function validatePayload(input) {
   const errors = {};
   const orderToken = String(input?.orderToken || '').trim();
@@ -37,8 +44,8 @@ function validatePayload(input) {
   const state = String(input?.state || '').trim();
   const pinCode = String(input?.pinCode || '').trim();
 
-  if (!orderToken || !/^[A-Za-z0-9_-]{4,128}$/.test(orderToken)) {
-    errors.orderToken = 'A valid order token is required.';
+  if (!isValidOrderToken(orderToken)) {
+    errors.orderToken = 'A valid secure order token (minimum 32 characters) is required.';
   }
   if (!fullName) {
     errors.fullName = 'Full name is required.';
@@ -106,7 +113,8 @@ export async function handler(event) {
   }
 
   const webhookUrl = String(process.env.MAKE_DELIVERY_ADDRESS_WEBHOOK_URL || '').trim();
-  if (!webhookUrl) {
+  const webhookApiKey = String(process.env.MAKE_DELIVERY_ADDRESS_WEBHOOK_API_KEY || '').trim();
+  if (!webhookUrl || !webhookUrl.startsWith('https://') || !webhookApiKey) {
     return jsonResponse(503, {
       ok: false,
       error:
@@ -119,6 +127,7 @@ export async function handler(event) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        'x-make-apikey': webhookApiKey,
       },
       body: JSON.stringify({
         ...sanitized,
@@ -134,10 +143,37 @@ export async function handler(event) {
       });
     }
 
+    const contentType = String(upstreamResponse.headers?.get?.('content-type') || '');
+    if (!contentType.toLowerCase().includes('application/json')) {
+      return jsonResponse(502, {
+        ok: false,
+        error:
+          'Unable to confirm that your delivery address was validated and saved. Please try again.',
+      });
+    }
+
+    let upstreamData;
+    try {
+      upstreamData = await upstreamResponse.json();
+    } catch {
+      return jsonResponse(502, {
+        ok: false,
+        error:
+          'Unable to confirm that your delivery address was validated and saved. Please try again.',
+      });
+    }
+
+    if (!upstreamData || typeof upstreamData !== 'object' || upstreamData.ok !== true) {
+      return jsonResponse(502, {
+        ok: false,
+        error:
+          'Unable to confirm that your delivery address was validated and saved. Please try again.',
+      });
+    }
+
     return jsonResponse(200, {
       ok: true,
-      orderToken: sanitized.orderToken,
-      message: 'Your delivery address has been received and confirmed.',
+      message: 'Your delivery address has been validated and saved.',
     });
   } catch {
     return jsonResponse(502, {

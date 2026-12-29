@@ -114,10 +114,16 @@ function validateForm(form) {
   return errors;
 }
 
+function isValidOrderToken(rawToken) {
+  const trimmed = String(rawToken || '').trim();
+  if (!/^[A-Za-z0-9_-]{32,128}$/.test(trimmed)) return false;
+  // Reject trivial repeated/low-entropy strings.
+  return new Set(trimmed).size >= 8;
+}
+
 function sanitizeToken(rawToken) {
   const trimmed = String(rawToken || '').trim();
-  if (!trimmed) return '';
-  return /^[A-Za-z0-9_-]{4,128}$/.test(trimmed) ? trimmed : '';
+  return isValidOrderToken(trimmed) ? trimmed : '';
 }
 
 export default function DeliveryAddressPage() {
@@ -241,7 +247,6 @@ export default function DeliveryAddressPage() {
       }
 
       setConfirmedSubmission({
-        orderToken: data.orderToken || payload.orderToken,
         fullName: payload.fullName,
         mobileNumber: payload.mobileNumber,
         houseNumber: payload.houseNumber,
@@ -253,7 +258,7 @@ export default function DeliveryAddressPage() {
       });
       setSubmitStatus({
         type: 'success',
-        message: data.message || 'Your delivery address has been received and confirmed.',
+        message: data.message || 'Your delivery address has been validated and saved.',
       });
       setFieldErrors({});
       setForm(INITIAL_FORM);
@@ -300,14 +305,14 @@ export default function DeliveryAddressPage() {
               </p>
 
               <div className="delivery-token-box">
-                <div className="delivery-token-label">Order Token</div>
+                <div className="delivery-token-label">Order Link Status</div>
                 {orderToken ? (
-                  <div className="delivery-token-value" data-testid="order-token">
-                    {orderToken}
+                  <div className="delivery-token-valid">
+                    Secure order link detected
                   </div>
                 ) : (
                   <div className="delivery-token-missing">
-                    {hasInvalidToken ? 'Invalid token format' : 'Not detected in URL'}
+                    {hasInvalidToken ? 'Invalid or incomplete order link' : 'Missing order link'}
                   </div>
                 )}
               </div>
@@ -366,10 +371,6 @@ export default function DeliveryAddressPage() {
 
                   <div className="delivery-confirmation-summary">
                     <div className="delivery-summary-row">
-                      <span>Order Token</span>
-                      <strong>{confirmedSubmission.orderToken}</strong>
-                    </div>
-                    <div className="delivery-summary-row">
                       <span>Recipient</span>
                       <strong>{confirmedSubmission.fullName}</strong>
                     </div>
@@ -409,8 +410,8 @@ export default function DeliveryAddressPage() {
                       <Info size={18} />
                       <span>
                         {hasInvalidToken
-                          ? 'The order token in the URL is invalid. Please use the exact link sent to you on WhatsApp.'
-                          : 'No order token found in the URL. Please open the unique delivery address link sent to you on WhatsApp (e.g., ?token=YOUR_TOKEN).'}
+                          ? 'This order link appears invalid or incomplete. Please open the exact secure delivery address link sent to you on WhatsApp.'
+                          : 'No valid order link was found. Please open the unique secure delivery address link sent to you on WhatsApp.'}
                       </span>
                     </div>
                   )}
@@ -423,7 +424,6 @@ export default function DeliveryAddressPage() {
                   )}
 
                   <form onSubmit={handleSubmit} noValidate>
-                    <input type="hidden" name="orderToken" value={orderToken} />
 
                     <div className="form-group">
                       <label htmlFor="delivery-fullName" className="form-label">
