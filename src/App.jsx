@@ -13,6 +13,7 @@ import AboutPage from './pages/AboutPage';
 import ContactPage from './pages/ContactPage';
 import DynamicCategoryPage from './pages/DynamicCategoryPage';
 import ProductDetailPage from './pages/ProductDetailPage';
+import DeliveryAddressPage from './pages/DeliveryAddressPage';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -39,6 +40,7 @@ export default function App() {
             <Route path="/category/:slug" element={<DynamicCategoryPage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/contact" element={<ContactPage />} />
+            <Route path="/delivery-address" element={<DeliveryAddressPage />} />
           </Route>
 
           {/* Fallback */}
